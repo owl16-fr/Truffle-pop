@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Truffle_kod_Inw</title>
+
+<style>
+body {
+    font-family: 'Comic Sans MS', cursive;
+    text-align: center;
+    margin: 0;
+    overflow: hidden;
+}
+
+/* BACKGROUND */
+.bg-blur {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: url("dog.png") center/cover no-repeat;
+    filter: blur(25px) brightness(0.6);
+    z-index: -2;
+}
+
+/* RAINBOW */
+.rainbow {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(270deg, red, orange, yellow, green, blue, indigo, violet);
+    background-size: 1400% 1400%;
+    animation: rainbowMove 5s linear infinite;
+    opacity: 0.4;
+    z-index: -1;
+    display: none;
+}
+@keyframes rainbowMove {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 100% 50%; }
+}
+
+/* MARQUEE */
+.scroll-text {
+    width: 100%;
+    overflow: hidden;
+    height: 60px;
+    position: relative;
+}
+.scroll-text h1 {
+    position: absolute;
+    white-space: nowrap;
+    animation: marqueeMove 10s linear infinite;
+}
+@keyframes marqueeMove {
+    0% { transform: translateX(100vw); }
+    100% { transform: translateX(-150%); }
+}
+
+/* MAIN */
+#mainContainer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+}
+
+.sideImg {
+    width: 150px;
+    display: none;
+}
+
+#truffleImg {
+    width: 300px;
+    cursor: pointer;
+    border-radius: 20px;
+}
+
+/* GLOW */
+.glow {
+    box-shadow: 0 0 25px gold, 0 0 50px yellow;
+}
+
+/* SHAKE */
+.shake { animation: shake 0.2s; }
+@keyframes shake {
+    0% { transform: translate(0,0); }
+    50% { transform: translate(5px,-5px); }
+    100% { transform: translate(0,0); }
+}
+
+/* SPIN */
+#spinImg {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    display: none;
+    animation: spin 2s linear infinite;
+}
+@keyframes spin {
+    0% { transform: translateX(-50%) rotate(0deg); }
+    100% { transform: translateX(-50%) rotate(360deg); }
+}
+
+/* FINAL TEXT */
+#finalText {
+    position: fixed;
+    bottom: 20px;
+    width: 100%;
+    font-size: 30px;
+    color: white;
+    display: none;
+}
+
+/* LEADERBOARD */
+#leaderboard {
+    margin-top: 10px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    padding: 10px;
+    width: 250px;
+    margin-left:auto;
+    margin-right:auto;
+}
+
+/* POPUP */
+#popup {
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.75);
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+#popup.active {
+    opacity: 1;
+    pointer-events: all;
+}
+#popupBox {
+    background: linear-gradient(145deg,#5a0000,#8b0000);
+    padding: 30px;
+    border-radius: 15px;
+    color: white;
+    transform: scale(0.8);
+    transition: transform 0.3s ease;
+}
+#popup.active #popupBox {
+    transform: scale(1);
+}
+#popupBox button {
+    margin:10px;
+    padding:10px 20px;
+    border:none;
+    border-radius:10px;
+}
+#popupBox button:first-child { background:limegreen; }
+#popupBox button:last-child { background:crimson; }
+</style>
+</head>
+
+<body>
+
+<div class="bg-blur"></div>
+<div id="rainbow" class="rainbow"></div>
+
+<div class="scroll-text">
+    <h1>มาบูชา Truffle เดียวนี้!!!</h1>
+</div>
+
+<div id="loginBox">
+    <input id="username" placeholder="Name">
+    <input id="password" type="password" placeholder="Password">
+    <button onclick="login()">ENTER</button>
+</div>
+
+<h2 id="welcome"></h2>
+
+<audio id="clickSound" src="clicking2.m4a"></audio>
+
+<div id="mainContainer">
+    <img id="leftImg" class="sideImg">
+    <img id="truffleImg" src="dog.png" onclick="increaseFaith()">
+    <img id="rightImg" class="sideImg">
+</div>
+
+<div id="counter">ความศัทธา: 0</div>
+
+<button onclick="showPopup()">RESET</button>
+
+<div id="popup">
+  <div id="popupBox">
+    <h2>ARE YOU SURE?</h2>
+    <button onclick="resetGame()">YES</button>
+    <button onclick="hidePopup()">NO</button>
+  </div>
+</div>
+
+<div id="leaderboard">
+    <h3>Leaderboard</h3>
+    <div id="boardList"></div>
+</div>
+
+<img id="spinImg" src="spin.png">
+<div id="finalText">Truffle พอใจแล้ว</div>
+
+<script>
+let user=null;
+let faith=0;
+let clickPower=1;
+
+/* ✅ FIXED ELEMENTS */
+const img=document.getElementById("truffleImg");
+const leftImg=document.getElementById("leftImg");
+const rightImg=document.getElementById("rightImg");
+const sound=document.getElementById("clickSound");
+const counter=document.getElementById("counter");
+const popup=document.getElementById("popup");
+const rainbow=document.getElementById("rainbow");
+const finalText=document.getElementById("finalText");
+const spinImg=document.getElementById("spinImg");
+const boardList=document.getElementById("boardList");
+
+/* COOKIE */
+function getData(){
+    let c=document.cookie.split('; ').find(r=>r.startsWith("save="));
+    return c?JSON.parse(decodeURIComponent(c.split("=")[1])):{};
+}
+function saveData(data){
+    document.cookie="save="+encodeURIComponent(JSON.stringify(data))+"; path=/";
+}
+
+function login(){
+    let name=username.value;
+    let pass=password.value;
+    if(!name||!pass)return alert("enter both");
+
+    user=name+"_"+pass;
+
+    let data=getData();
+    if(data[user]) faith=data[user];
+
+    loginBox.style.display="none";
+    welcome.innerText="Welcome "+name;
+
+    updateAll();
+}
+
+function increaseFaith(){
+    if(!user)return alert("login first");
+
+    faith+=clickPower;
+
+    sound.currentTime=0;
+    sound.play();
+
+    img.classList.add("shake");
+    setTimeout(()=>img.classList.remove("shake"),200);
+
+    let data=getData();
+    data[user]=faith;
+    saveData(data);
+
+    updateAll();
+}
+
+function updateAll(){
+    counter.innerText="ความศัทธา: "+faith;
+
+    if(faith>=50) img.classList.add("glow");
+
+    if(faith>=100){
+        clickPower=2;
+        leftImg.style.display="block";
+        rightImg.style.display="block";
+        leftImg.src="dog.png";
+        rightImg.src="dog.png";
+    }
+
+    if(faith>=250){
+        leftImg.src="Truffle_sword_shield.png";
+        rightImg.src="Truffle_sword_shield.png";
+    }
+
+    if(faith>=500){
+        leftImg.src="Truffle_emperor.png";
+        rightImg.src="Truffle_emperor.png";
+    }
+
+    if(faith>=1000){
+        leftImg.src="Truffle_dark_lord.jpg";
+        rightImg.src="Truffle_dark_lord.jpg";
+        rainbow.style.display="block";
+        finalText.style.display="block";
+        spinImg.style.display="block";
+    }
+
+    updateLeaderboard();
+}
+
+function updateLeaderboard(){
+    let data=getData();
+    let sorted=Object.entries(data).sort((a,b)=>b[1]-a[1]).slice(0,10);
+
+    let html="";
+    sorted.forEach(p=>{
+        html+=`<div>${p[0].split("_")[0]} : ${p[1]}</div>`;
+    });
+
+    boardList.innerHTML=html;
+}
+
+function showPopup(){ popup.classList.add("active"); }
+function hidePopup(){ popup.classList.remove("active"); }
+
+function resetGame(){
+    let data=getData();
+    delete data[user];
+    saveData(data);
+
+    faith=0;
+    clickPower=1;
+
+    img.classList.remove("glow");
+
+    leftImg.style.display="none";
+    rightImg.style.display="none";
+
+    rainbow.style.display="none";
+    finalText.style.display="none";
+    spinImg.style.display="none";
+
+    updateAll();
+    hidePopup();
+}
+</script>
+
+</body>
+</html>
